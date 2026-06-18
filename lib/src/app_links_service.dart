@@ -211,14 +211,29 @@ class AppLinksService {
 
   /// Handles an `org.lichess.mobile://open-web?url=...` link (e.g. from the platform widget)
   /// by opening the encoded URL in the platform in-app browser.
+  ///
+  /// Only opens URLs whose host is a trusted lichess domain to prevent open-redirect attacks.
   void _handleOpenWebLink(Uri uri) {
     final target = uri.queryParameters['url'];
     if (target != null) {
       final targetUri = Uri.tryParse(target);
-      if (targetUri != null) {
+      if (targetUri != null && _isTrustedLichessUrl(targetUri)) {
         launchUrl(targetUri, mode: LaunchMode.inAppBrowserView);
+      } else {
+        _logger.warning('Blocked open-web deep link to untrusted URL: $target');
       }
     }
+  }
+
+  /// Returns true if [url] points to a trusted lichess domain.
+  static bool _isTrustedLichessUrl(Uri url) {
+    if (url.scheme != 'https' && url.scheme != 'http') return false;
+    final host = url.host.toLowerCase();
+    return host == 'lichess.org' ||
+        host.endsWith('.lichess.org') ||
+        host == 'lichess.dev' ||
+        host.endsWith('.lichess.dev') ||
+        host == kLichessHost;
   }
 
   /// Opens the native daily-puzzle screen (same path as tapping the daily-puzzle
