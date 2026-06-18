@@ -68,7 +68,8 @@ class HttpClientFactory {
           ..httpAdditionalHeaders = {'User-Agent': userAgent};
         return CupertinoClient.fromSessionConfiguration(config);
       }
-    } catch (_) {
+    } catch (e, st) {
+      _logger.warning('Failed to create platform HTTP client, falling back to IOClient', e, st);
       return IOClient(HttpClient()..userAgent = userAgent);
     }
     return IOClient(HttpClient()..userAgent = userAgent);

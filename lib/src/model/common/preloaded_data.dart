@@ -10,9 +10,12 @@ import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
 import 'package:lichess_mobile/src/utils/system.dart';
+import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart'
     show getApplicationDocumentsDirectory, getApplicationSupportDirectory;
+
+final _logger = Logger('PreloadedData');
 
 typedef PreloadedData = ({
   PackageInfo packageInfo,
@@ -40,9 +43,10 @@ final preloadedDataProvider = FutureProvider<PreloadedData>((Ref ref) async {
       await SecureStorage.instance.write(key: kSRIStorageKey, value: sri);
       storedSri = sri;
     }
-  } on PlatformException catch (_) {
+  } on PlatformException catch (e, st) {
     // Clear all secure storage if an error occurs because it probably means the key has
     // been lost
+    _logger.warning('Secure storage error, clearing all keys', e, st);
     await SecureStorage.instance.deleteAll();
   }
 
@@ -78,12 +82,16 @@ final preloadedDataProvider = FutureProvider<PreloadedData>((Ref ref) async {
   Directory? appDocumentsDirectory;
   try {
     appDocumentsDirectory = await getApplicationDocumentsDirectory();
-  } catch (_) {}
+  } catch (e, st) {
+    _logger.warning('Could not resolve app documents directory', e, st);
+  }
 
   Directory? appSupportDirectory;
   try {
     appSupportDirectory = await getApplicationSupportDirectory();
-  } catch (_) {}
+  } catch (e, st) {
+    _logger.warning('Could not resolve app support directory', e, st);
+  }
 
   return (
     packageInfo: pInfo,

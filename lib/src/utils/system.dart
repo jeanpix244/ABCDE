@@ -21,6 +21,7 @@ class System {
       debugPrint('Failed to get total RAM: ${e.message}');
       return null;
     } on MissingPluginException catch (_) {
+      debugPrint('getTotalRam: method channel not available');
       return null;
     }
   }
@@ -43,6 +44,7 @@ class System {
       debugPrint('Failed to get default browser: ${e.message}');
       return null;
     } on MissingPluginException catch (_) {
+      debugPrint('getDefaultBrowser: method channel not available');
       return null;
     }
   }

@@ -22,7 +22,10 @@ import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/user/challenge_requests_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
+import 'package:logging/logging.dart';
 import 'package:stream_transform/stream_transform.dart';
+
+final _logger = Logger('ChallengeService');
 
 /// A provider for [ChallengeService].
 final challengeServiceProvider = Provider<ChallengeService>((Ref ref) {
@@ -169,7 +172,9 @@ class ChallengeService {
     // while accepting a challenge.
     try {
       await ref.read(createGameServiceProvider).cancelSeek();
-    } catch (_) {}
+    } catch (e, st) {
+      _logger.warning('Failed to cancel seek before accepting challenge', e, st);
+    }
 
     final challengeRepo = ref.read(challengeRepositoryProvider);
     await challengeRepo.accept(id);
