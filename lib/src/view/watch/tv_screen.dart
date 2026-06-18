@@ -26,7 +26,10 @@ import 'package:lichess_mobile/src/widgets/user.dart';
 
 class TvScreen extends ConsumerStatefulWidget {
   const TvScreen({this.channel, this.initialGame, this.user, super.key})
-    : assert(channel != null || user != null, 'Either channel or user must be provided');
+    : assert(
+        channel != null || user != null,
+        'Either channel or user must be provided',
+      );
 
   final TvChannel? channel;
   final (GameId id, Side orientation)? initialGame;
@@ -41,7 +44,9 @@ class TvScreen extends ConsumerStatefulWidget {
     return buildScreenRoute(
       screen: TvScreen(
         channel: channel,
-        initialGame: gameId != null ? (gameId, orientation ?? Side.white) : null,
+        initialGame: gameId != null
+            ? (gameId, orientation ?? Side.white)
+            : null,
         user: user,
       ),
     );
@@ -52,11 +57,12 @@ class TvScreen extends ConsumerStatefulWidget {
 }
 
 class _TvScreenState extends ConsumerState<TvScreen> {
-  AsyncNotifierProvider<TvController, TvState> get _tvGameCtrl => tvControllerProvider((
-    channel: widget.channel,
-    initialGame: widget.initialGame,
-    userId: widget.user?.id,
-  ));
+  AsyncNotifierProvider<TvController, TvState> get _tvGameCtrl =>
+      tvControllerProvider((
+        channel: widget.channel,
+        initialGame: widget.initialGame,
+        userId: widget.user?.id,
+      ));
 
   final _whiteClockKey = GlobalKey(debugLabel: 'whiteClockOnTvScreen');
   final _blackClockKey = GlobalKey(debugLabel: 'blackClockOnTvScreen');
@@ -99,13 +105,18 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                   child: asyncGame.when(
                     data: (gameState) {
                       final game = gameState.game;
-                      final position = gameState.game.positionAt(gameState.stepCursor);
+                      final position = gameState.game.positionAt(
+                        gameState.stepCursor,
+                      );
                       final clockTenths = ref.watch(
-                        accountPreferencesProvider.select((prefs) => prefs.value?.clockTenths),
+                        accountPreferencesProvider.select(
+                          (prefs) => prefs.value?.clockTenths,
+                        ),
                       );
 
                       // If Stockfish is playing, user is null
-                      final crosstable = game.white.user != null && game.black.user != null
+                      final crosstable =
+                          game.white.user != null && game.black.user != null
                           ? ref.watch(
                               crosstableProvider((
                                 userId1: game.white.user!.id,
@@ -126,19 +137,24 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                                 key: _blackClockKey,
                                 timeLeft: gameState.game.clock!.black,
                                 delay:
-                                    gameState.game.clock!.lag ?? const Duration(milliseconds: 10),
+                                    gameState.game.clock!.lag ??
+                                    const Duration(milliseconds: 10),
                                 clockUpdatedAt: gameState.game.clock!.at,
                                 active: gameState.activeClockSide == Side.black,
                                 builder: (context, timeLeft) {
                                   return Clock(
                                     timeLeft: timeLeft,
-                                    active: gameState.activeClockSide == Side.black,
+                                    active:
+                                        gameState.activeClockSide == Side.black,
                                     clockTenths: clockTenths,
                                   );
                                 },
                               )
                             : null,
-                        materialDiff: game.materialDiffAt(gameState.stepCursor, Side.black),
+                        materialDiff: game.materialDiffAt(
+                          gameState.stepCursor,
+                          Side.black,
+                        ),
                       );
                       final whitePlayerWidget = GamePlayer(
                         game: game.copyWith(white: game.white.setOnGame(true)),
@@ -150,18 +166,23 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                                 timeLeft: gameState.game.clock!.white,
                                 clockUpdatedAt: gameState.game.clock!.at,
                                 delay:
-                                    gameState.game.clock!.lag ?? const Duration(milliseconds: 10),
+                                    gameState.game.clock!.lag ??
+                                    const Duration(milliseconds: 10),
                                 active: gameState.activeClockSide == Side.white,
                                 builder: (context, timeLeft) {
                                   return Clock(
                                     timeLeft: timeLeft,
-                                    active: gameState.activeClockSide == Side.white,
+                                    active:
+                                        gameState.activeClockSide == Side.white,
                                     clockTenths: clockTenths,
                                   );
                                 },
                               )
                             : null,
-                        materialDiff: game.materialDiffAt(gameState.stepCursor, Side.white),
+                        materialDiff: game.materialDiffAt(
+                          gameState.stepCursor,
+                          Side.white,
+                        ),
                       );
 
                       return GameLayout(
@@ -206,12 +227,14 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                               icon: CupertinoIcons.arrow_2_squarepath,
                             ),
                             RepeatButton(
-                              onLongPress: ref.read(_tvGameCtrl.notifier).canGoBack()
+                              onLongPress:
+                                  ref.read(_tvGameCtrl.notifier).canGoBack()
                                   ? () => _moveBackward(ref)
                                   : null,
                               child: BottomBarButton(
                                 key: const ValueKey('goto-previous'),
-                                onTap: ref.read(_tvGameCtrl.notifier).canGoBack()
+                                onTap:
+                                    ref.read(_tvGameCtrl.notifier).canGoBack()
                                     ? () => _moveBackward(ref)
                                     : null,
                                 label: 'Previous',
@@ -220,14 +243,18 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                               ),
                             ),
                             RepeatButton(
-                              onLongPress: ref.read(_tvGameCtrl.notifier).canGoForward()
+                              onLongPress:
+                                  ref.read(_tvGameCtrl.notifier).canGoForward()
                                   ? () => _moveForward(ref)
                                   : null,
                               child: BottomBarButton(
                                 key: const ValueKey('goto-next'),
                                 icon: CupertinoIcons.chevron_forward,
                                 label: context.l10n.next,
-                                onTap: ref.read(_tvGameCtrl.notifier).canGoForward()
+                                onTap:
+                                    ref
+                                        .read(_tvGameCtrl.notifier)
+                                        .canGoForward()
                                     ? () => _moveForward(ref)
                                     : null,
                                 showTooltip: false,
@@ -248,7 +275,9 @@ class _TvScreenState extends ConsumerState<TvScreen> {
                       ),
                     ),
                     error: (err, stackTrace) {
-                      debugPrint('SEVERE: [TvScreen] could not load stream; $err\n$stackTrace');
+                      debugPrint(
+                        'SEVERE: [TvScreen] could not load stream; $err\n$stackTrace',
+                      );
                       return const GameLayout(
                         orientation: Side.white,
                         boardParams: GameBoardParams.emptyBoard,

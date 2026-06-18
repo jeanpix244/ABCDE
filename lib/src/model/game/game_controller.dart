@@ -73,7 +73,8 @@ class GameController extends AsyncNotifier<GameState> {
   /// Whether the app was put in background since the previous move was sent.
   bool _wasInBackground = false;
 
-  static Uri socketUri(GameFullId gameFullId) => Uri(path: '/play/$gameFullId/v6');
+  static Uri socketUri(GameFullId gameFullId) =>
+      Uri(path: '/play/$gameFullId/v6');
 
   SocketPool get _socketPool => ref.read(socketPoolProvider);
 
@@ -102,8 +103,12 @@ class GameController extends AsyncNotifier<GameState> {
 
     _socketSubscription?.cancel();
     _socketSubscription = _socketClient.stream.listen(_handleSocketEvent);
-    return _socketClient.stream.firstWhere((e) => e.topic == 'full').then((event) {
-      final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
+    return _socketClient.stream.firstWhere((e) => e.topic == 'full').then((
+      event,
+    ) {
+      final fullEvent = GameFullEvent.fromJson(
+        event.data as Map<String, dynamic>,
+      );
       _socketClient.version = fullEvent.socketEventVersion;
 
       final game = fullEvent.game;
@@ -141,7 +146,9 @@ class GameController extends AsyncNotifier<GameState> {
         gameFullId: gameFullId,
         game: game,
         stepCursor: game.steps.length - 1,
-        liveClock: _clock != null ? (white: _clock!.whiteTime, black: _clock!.blackTime) : null,
+        liveClock: _clock != null
+            ? (white: _clock!.whiteTime, black: _clock!.blackTime)
+            : null,
       );
     });
   }
@@ -264,7 +271,10 @@ class GameController extends AsyncNotifier<GameState> {
         'Invalid confirm move: $e',
         null,
         reason: 'PlayException thrown when making SAN of confirm move',
-        information: ['move: $moveToConfirm', 'position: ${curState.game.lastPosition}'],
+        information: [
+          'move: $moveToConfirm',
+          'position: ${curState.game.lastPosition}',
+        ],
       );
       _logger.warning('Invalid confirm move: $e');
       state = AsyncValue.data(curState.copyWith(moveToConfirm: null));
@@ -314,7 +324,9 @@ class GameController extends AsyncNotifier<GameState> {
     if (state.hasValue) {
       final curState = state.requireValue;
       if (curState.stepCursor < curState.game.steps.length - 1) {
-        state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor + 1));
+        state = AsyncValue.data(
+          curState.copyWith(stepCursor: curState.stepCursor + 1),
+        );
         final san = curState.game.stepAt(curState.stepCursor + 1).sanMove?.san;
         if (san != null) {
           _playReplayMoveSound(san);
@@ -329,9 +341,16 @@ class GameController extends AsyncNotifier<GameState> {
       if (curState.stepCursor > 0) {
         final (newState, didCancel) = _tryCancelMoveConfirmation(curState);
         state = AsyncValue.data(
-          newState.copyWith(stepCursor: didCancel ? newState.stepCursor : newState.stepCursor - 1),
+          newState.copyWith(
+            stepCursor: didCancel
+                ? newState.stepCursor
+                : newState.stepCursor - 1,
+          ),
         );
-        final san = state.requireValue.game.stepAt(state.requireValue.stepCursor).sanMove?.san;
+        final san = state.requireValue.game
+            .stepAt(state.requireValue.stepCursor)
+            .sanMove
+            ?.san;
         if (san != null) {
           _playReplayMoveSound(san);
         }
@@ -359,7 +378,10 @@ class GameController extends AsyncNotifier<GameState> {
   void toggleMoveConfirmation() {
     final curState = state.requireValue;
     state = AsyncValue.data(
-      curState.copyWith(moveConfirmSettingOverride: !(curState.moveConfirmSettingOverride ?? true)),
+      curState.copyWith(
+        moveConfirmSettingOverride:
+            !(curState.moveConfirmSettingOverride ?? true),
+      ),
     );
   }
 
@@ -371,7 +393,9 @@ class GameController extends AsyncNotifier<GameState> {
         ? (initial != null && initial != Zen.no ? initial : Zen.gameAuto)
         : Zen.no;
     state = AsyncValue.data(
-      curState.copyWith.game(prefs: curState.game.prefs?.copyWith(zenMode: newZen)),
+      curState.copyWith.game(
+        prefs: curState.game.prefs?.copyWith(zenMode: newZen),
+      ),
     );
     ref.read(accountPreferencesProvider.notifier).setZen(newZen);
   }
@@ -379,7 +403,9 @@ class GameController extends AsyncNotifier<GameState> {
   void toggleAutoQueen() {
     final curState = state.requireValue;
     state = AsyncValue.data(
-      curState.copyWith(autoQueenSettingOverride: !(curState.autoQueenSettingOverride ?? true)),
+      curState.copyWith(
+        autoQueenSettingOverride: !(curState.autoQueenSettingOverride ?? true),
+      ),
     );
   }
 
@@ -490,7 +516,11 @@ class GameController extends AsyncNotifier<GameState> {
     }
   }
 
-  void _sendMoveToSocket(Move move, {required bool isPremove, required bool withLag}) {
+  void _sendMoveToSocket(
+    Move move, {
+    required bool isPremove,
+    required bool withLag,
+  }) {
     final thinkTime = _clock?.stop();
     final moveTime = _clock != null
         ? isPremove == true
@@ -500,7 +530,10 @@ class GameController extends AsyncNotifier<GameState> {
 
     final (topic, data) = switch (move) {
       NormalMove() => ('move', {'u': move.uci}),
-      DropMove(:final role, :final to) => ('drop', {'role': role.name, 'pos': to.name}),
+      DropMove(:final role, :final to) => (
+        'drop',
+        {'role': role.name, 'pos': to.name},
+      ),
     };
 
     final withBlur = _wasInBackground;
@@ -509,7 +542,8 @@ class GameController extends AsyncNotifier<GameState> {
       topic,
       {
         ...data,
-        if (moveTime != null) 's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
+        if (moveTime != null)
+          's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
         if (withBlur) 'b': 1,
       },
       ackable: true,
@@ -521,7 +555,9 @@ class GameController extends AsyncNotifier<GameState> {
 
   /// Move feedback while playing
   void _playMoveFeedback(SanMove sanMove, {bool skipAnimationDelay = false}) {
-    final animationDuration = ref.read(boardPreferencesProvider).pieceAnimationDuration;
+    final animationDuration = ref
+        .read(boardPreferencesProvider)
+        .pieceAnimationDuration;
 
     final delay = animationDuration ~/ 2;
 
@@ -539,7 +575,10 @@ class GameController extends AsyncNotifier<GameState> {
     if (sanMove.san.contains('x')) {
       ref
           .read(moveFeedbackServiceProvider)
-          .captureFeedback(state.requireValue.game.meta.variant, check: isCheck);
+          .captureFeedback(
+            state.requireValue.game.meta.variant,
+            check: isCheck,
+          );
     } else {
       ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
     }
@@ -582,20 +621,26 @@ class GameController extends AsyncNotifier<GameState> {
     switch (event.topic) {
       // First message sent when the socket is reconnected
       case 'full':
-        final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
+        final fullEvent = GameFullEvent.fromJson(
+          event.data as Map<String, dynamic>,
+        );
         _socketClient.version = fullEvent.socketEventVersion;
 
         final curState = state.requireValue;
 
         final newGame = fullEvent.game;
         final isOpponentOnGame =
-            newGame.playerOf(newGame.youAre?.opposite ?? Side.white).onGame ?? false;
-        final hasSameNumberOfSteps = newGame.steps.length == curState.game.steps.length;
+            newGame.playerOf(newGame.youAre?.opposite ?? Side.white).onGame ??
+            false;
+        final hasSameNumberOfSteps =
+            newGame.steps.length == curState.game.steps.length;
 
         state = AsyncValue.data(
           state.requireValue.copyWith(
             game: newGame,
-            stepCursor: hasSameNumberOfSteps ? curState.stepCursor : newGame.steps.length - 1,
+            stepCursor: hasSameNumberOfSteps
+                ? curState.stepCursor
+                : newGame.steps.length - 1,
             moveToConfirm: hasSameNumberOfSteps ? curState.moveToConfirm : null,
             opponentLeftCountdown: isOpponentOnGame
                 ? null
@@ -624,7 +669,10 @@ class GameController extends AsyncNotifier<GameState> {
             _reloadGame();
             return;
           }
-          final reloadEvent = SocketEvent(topic: data['t'] as String, data: data['d']);
+          final reloadEvent = SocketEvent(
+            topic: data['t'] as String,
+            data: data['d'],
+          );
           _handleSocketEvent(reloadEvent);
         } else {
           _reloadGame();
@@ -668,7 +716,9 @@ class GameController extends AsyncNotifier<GameState> {
           );
 
           newState = newState.copyWith(
-            game: newState.game.copyWith(steps: newState.game.steps.add(newStep)),
+            game: newState.game.copyWith(
+              steps: newState.game.steps.add(newStep),
+            ),
             // Clear any pending move confirmation since the position has changed.
             moveToConfirm: null,
           );
@@ -726,23 +776,33 @@ class GameController extends AsyncNotifier<GameState> {
         }
 
         if (curState.game.meta.speed == Speed.correspondence) {
-          ref.read(correspondenceServiceProvider).updateStoredGame(gameFullId, newState.game);
-          ref.read(ongoingGamesProvider.notifier).updateGame(gameFullId, newState.game);
+          ref
+              .read(correspondenceServiceProvider)
+              .updateStoredGame(gameFullId, newState.game);
+          ref
+              .read(ongoingGamesProvider.notifier)
+              .updateGame(gameFullId, newState.game);
         }
 
         state = AsyncValue.data(newState);
 
       // End game event
       case 'endData':
-        final endData = GameEndEvent.fromJson(event.data as Map<String, dynamic>);
+        final endData = GameEndEvent.fromJson(
+          event.data as Map<String, dynamic>,
+        );
         final curState = state.requireValue;
         GameState newState = curState.copyWith(
           game: curState.game.copyWith(
             status: endData.status,
             winner: endData.winner,
             boosted: endData.boosted,
-            white: curState.game.white.copyWith(ratingDiff: endData.ratingDiff?.white),
-            black: curState.game.black.copyWith(ratingDiff: endData.ratingDiff?.black),
+            white: curState.game.white.copyWith(
+              ratingDiff: endData.ratingDiff?.white,
+            ),
+            black: curState.game.black.copyWith(
+              ratingDiff: endData.ratingDiff?.black,
+            ),
           ),
         );
 
@@ -766,8 +826,12 @@ class GameController extends AsyncNotifier<GameState> {
         }
 
         if (curState.game.meta.speed == Speed.correspondence) {
-          ref.read(correspondenceServiceProvider).updateStoredGame(gameFullId, newState.game);
-          ref.read(ongoingGamesProvider.notifier).updateGame(gameFullId, newState.game);
+          ref
+              .read(correspondenceServiceProvider)
+              .updateStoredGame(gameFullId, newState.game);
+          ref
+              .read(ongoingGamesProvider.notifier)
+              .updateGame(gameFullId, newState.game);
         }
 
         state = AsyncValue.data(newState);
@@ -777,7 +841,9 @@ class GameController extends AsyncNotifier<GameState> {
               .then((data) {
                 if (!ref.mounted) return;
                 final game = _mergePostGameData(state.requireValue.game, data);
-                state = AsyncValue.data(state.requireValue.copyWith(game: game));
+                state = AsyncValue.data(
+                  state.requireValue.copyWith(game: game),
+                );
                 _storeGame(game);
               })
               .catchError((Object e, StackTrace s) {
@@ -812,13 +878,17 @@ class GameController extends AsyncNotifier<GameState> {
         final opponent = curState.game.youAre?.opposite;
         GameState newState = curState;
         if (whiteOnGame != null) {
-          newState = newState.copyWith.game(white: newState.game.white.setOnGame(whiteOnGame));
+          newState = newState.copyWith.game(
+            white: newState.game.white.setOnGame(whiteOnGame),
+          );
           if (opponent == Side.white && whiteOnGame == true) {
             newState = newState.copyWith(opponentLeftCountdown: null);
           }
         }
         if (blackOnGame != null) {
-          newState = newState.copyWith.game(black: newState.game.black.setOnGame(blackOnGame));
+          newState = newState.copyWith.game(
+            black: newState.game.black.setOnGame(blackOnGame),
+          );
           if (opponent == Side.black && blackOnGame == true) {
             newState = newState.copyWith(opponentLeftCountdown: null);
           }
@@ -827,7 +897,9 @@ class GameController extends AsyncNotifier<GameState> {
         if (watcherData != null && watcherData is Map<String, dynamic>) {
           final nb = watcherData['nb'] as int? ?? 0;
           final users =
-              (watcherData['users'] as List<dynamic>?)?.map((e) => e.toString()).toIList() ??
+              (watcherData['users'] as List<dynamic>?)
+                  ?.map((e) => e.toString())
+                  .toIList() ??
               const IList.empty();
           newState = newState.copyWith(nbWatchers: nb, watcherNames: users);
         }
@@ -841,8 +913,12 @@ class GameController extends AsyncNotifier<GameState> {
         GameState newState = state.requireValue;
         final youAre = newState.game.youAre;
         newState = newState.copyWith.game(
-          white: youAre == Side.white ? newState.game.white : newState.game.white.setGone(isGone),
-          black: youAre == Side.black ? newState.game.black : newState.game.black.setGone(isGone),
+          white: youAre == Side.white
+              ? newState.game.white
+              : newState.game.white.setGone(isGone),
+          black: youAre == Side.black
+              ? newState.game.black
+              : newState.game.black.setGone(isGone),
         );
         state = AsyncValue.data(newState);
 
@@ -851,7 +927,9 @@ class GameController extends AsyncNotifier<GameState> {
       case 'goneIn':
         final timeLeft = Duration(seconds: event.data as int);
         state = AsyncValue.data(
-          state.requireValue.copyWith(opponentLeftCountdown: (timeLeft, DateTime.now())),
+          state.requireValue.copyWith(
+            opponentLeftCountdown: (timeLeft, DateTime.now()),
+          ),
         );
 
       // Event sent when a player adds or cancels a draw offer
@@ -883,8 +961,12 @@ class GameController extends AsyncNotifier<GameState> {
         state = AsyncValue.data(
           curState.copyWith(
             game: curState.game.copyWith(
-              white: curState.game.white.copyWith(proposingTakeback: white ?? false),
-              black: curState.game.black.copyWith(proposingTakeback: black ?? false),
+              white: curState.game.white.copyWith(
+                proposingTakeback: white ?? false,
+              ),
+              black: curState.game.black.copyWith(
+                proposingTakeback: black ?? false,
+              ),
             ),
           ),
         );
@@ -910,16 +992,22 @@ class GameController extends AsyncNotifier<GameState> {
       // sending another rematch offer, which should not happen
       case 'rematchTaken':
         final nextId = pick(event.data).asGameIdOrThrow();
-        state = AsyncValue.data(state.requireValue.copyWith.game(rematch: nextId));
+        state = AsyncValue.data(
+          state.requireValue.copyWith.game(rematch: nextId),
+        );
 
       // Event sent after a rematch is taken, to redirect to the new game
       case 'redirect':
         final data = event.data as Map<String, dynamic>;
         final fullId = pick(data['id']).asGameFullIdOrThrow();
-        state = AsyncValue.data(state.requireValue.copyWith(redirectGameId: fullId));
+        state = AsyncValue.data(
+          state.requireValue.copyWith(redirectGameId: fullId),
+        );
 
       case 'analysisProgress':
-        final data = ServerEvalEvent.fromJson(event.data as Map<String, dynamic>);
+        final data = ServerEvalEvent.fromJson(
+          event.data as Map<String, dynamic>,
+        );
         final curState = state.requireValue;
         state = AsyncValue.data(
           curState.copyWith.game(
@@ -938,10 +1026,12 @@ class GameController extends AsyncNotifier<GameState> {
         state = AsyncValue.data(
           curState.copyWith.game(
             white: curState.game.white.copyWith(
-              berserk: side == Side.white || curState.game.white.berserk == true,
+              berserk:
+                  side == Side.white || curState.game.white.berserk == true,
             ),
             black: curState.game.black.copyWith(
-              berserk: side == Side.black || curState.game.black.berserk == true,
+              berserk:
+                  side == Side.black || curState.game.black.berserk == true,
             ),
           ),
         );
@@ -963,7 +1053,9 @@ class GameController extends AsyncNotifier<GameState> {
 
   Future<void> _onFinishedGameLoad(PlayableGame game) async {
     if (game.meta.speed == Speed.correspondence) {
-      ref.read(correspondenceServiceProvider).updateStoredGame(gameFullId, game);
+      ref
+          .read(correspondenceServiceProvider)
+          .updateStoredGame(gameFullId, game);
     }
 
     PlayableGame gameWithPostData = game;
@@ -978,7 +1070,9 @@ class GameController extends AsyncNotifier<GameState> {
 
     if (!ref.mounted) return;
 
-    state = AsyncValue.data(state.requireValue.copyWith(game: gameWithPostData));
+    state = AsyncValue.data(
+      state.requireValue.copyWith(game: gameWithPostData),
+    );
   }
 
   PlayableGame _mergePostGameData(
@@ -996,7 +1090,10 @@ class GameController extends AsyncNotifier<GameState> {
       final initialTime = game.meta.clock!.initial;
       newSteps = game.steps.mapIndexed((index, element) {
         if (index == 0) {
-          return element.copyWith(archivedWhiteClock: initialTime, archivedBlackClock: initialTime);
+          return element.copyWith(
+            archivedWhiteClock: initialTime,
+            archivedBlackClock: initialTime,
+          );
         }
         final prevClock = index > 1 ? data.clocks![index - 2] : initialTime;
         final stepClock = data.clocks![index - 1];
@@ -1010,7 +1107,10 @@ class GameController extends AsyncNotifier<GameState> {
     return game.copyWith(
       steps: newSteps,
       clocks: data.clocks,
-      meta: game.meta.copyWith(opening: data.meta.opening, division: data.meta.division),
+      meta: game.meta.copyWith(
+        opening: data.meta.opening,
+        division: data.meta.division,
+      ),
       white: game.white.copyWith(analysis: data.white.analysis),
       black: game.black.copyWith(analysis: data.black.analysis),
       evals: data.evals,
@@ -1018,7 +1118,10 @@ class GameController extends AsyncNotifier<GameState> {
   }
 }
 
-typedef LiveGameClock = ({ValueListenable<Duration> white, ValueListenable<Duration> black});
+typedef LiveGameClock = ({
+  ValueListenable<Duration> white,
+  ValueListenable<Duration> black,
+});
 
 @freezed
 sealed class GameState with _$GameState {
@@ -1060,7 +1163,8 @@ sealed class GameState with _$GameState {
   ///
   /// For finished games, only [Zen.yes] keeps zen mode active.
   /// For playable games, zen is active when account pref is [Zen.yes] or [Zen.gameAuto].
-  bool get isZenModeActive => game.playable ? isZenModeEnabled : game.prefs?.zenMode == Zen.yes;
+  bool get isZenModeActive =>
+      game.playable ? isZenModeEnabled : game.prefs?.zenMode == Zen.yes;
 
   /// Whether zen mode is enabled by account preference
   bool get isZenModeEnabled {
@@ -1074,11 +1178,14 @@ sealed class GameState with _$GameState {
   }
 
   bool get canPremove => game.meta.speed != Speed.correspondence;
-  bool get canAutoQueen => autoQueenSettingOverride ?? (game.prefs?.autoQueen == AutoQueen.always);
+  bool get canAutoQueen =>
+      autoQueenSettingOverride ?? (game.prefs?.autoQueen == AutoQueen.always);
   bool get canAutoQueenOnPremove =>
       autoQueenSettingOverride ??
-      (game.prefs?.autoQueen == AutoQueen.always || game.prefs?.autoQueen == AutoQueen.premove);
-  bool get shouldConfirmMove => moveConfirmSettingOverride ?? game.prefs?.submitMove ?? false;
+      (game.prefs?.autoQueen == AutoQueen.always ||
+          game.prefs?.autoQueen == AutoQueen.premove);
+  bool get shouldConfirmMove =>
+      moveConfirmSettingOverride ?? game.prefs?.submitMove ?? false;
 
   bool get isReplaying => stepCursor < game.steps.length - 1;
   bool get canGoForward => stepCursor < game.steps.length - 1;
@@ -1089,7 +1196,8 @@ sealed class GameState with _$GameState {
       game.playable &&
       game.steps.length <= 2 &&
       game.youAre != null;
-  bool get hasBerserked => game.youAre != null && game.playerOf(game.youAre!).berserk == true;
+  bool get hasBerserked =>
+      game.youAre != null && game.playerOf(game.youAre!).berserk == true;
 
   // Only if this game is part of a tournament
   TournamentMeta? get tournament => game.meta.tournament;
@@ -1099,12 +1207,14 @@ sealed class GameState with _$GameState {
       game.meta.speed != Speed.correspondence &&
       (game.source == GameSource.lobby || game.source == GameSource.pool);
 
-  bool get canOfferDraw => game.drawable && (lastDrawOfferAtPly ?? -99) < game.lastPly - 20;
+  bool get canOfferDraw =>
+      game.drawable && (lastDrawOfferAtPly ?? -99) < game.lastPly - 20;
 
   bool get canShowClaimWinCountdown =>
       !game.isMyTurn &&
       game.resignable &&
-      (game.meta.rules == null || !game.meta.rules!.contains(GameRule.noClaimWin));
+      (game.meta.rules == null ||
+          !game.meta.rules!.contains(GameRule.noClaimWin));
 
   bool get canOfferRematch => game.rematch == null && game.rematchable;
 
@@ -1114,7 +1224,8 @@ sealed class GameState with _$GameState {
       return null;
     }
     final timeLeft =
-        game.expiration!.movedAt.difference(DateTime.now()) + game.expiration!.timeToMove;
+        game.expiration!.movedAt.difference(DateTime.now()) +
+        game.expiration!.timeToMove;
 
     if (timeLeft.isNegative) {
       return Duration.zero;
@@ -1144,7 +1255,9 @@ sealed class GameState with _$GameState {
           initialMoveCursor: stepCursor,
           gameId: gameFullId.gameId,
         )
-      : game.playable && game.meta.speed == Speed.correspondence && game.youAre != null
+      : game.playable &&
+            game.meta.speed == Speed.correspondence &&
+            game.youAre != null
       ? AnalysisOptions.activeCorrespondenceGame(
           orientation: game.youAre ?? Side.white,
           initialMoveCursor: stepCursor,
@@ -1159,10 +1272,13 @@ sealed class GameState with _$GameState {
           isComputerAnalysisAllowed: false,
         );
 
-  GameChatOptions? get chatOptions => isZenModeActive || game.meta.tournament != null
+  GameChatOptions? get chatOptions =>
+      isZenModeActive || game.meta.tournament != null
       ? null
       : GameChatOptions(
           id: gameFullId,
-          opponent: game.youAre != null ? game.playerOf(game.youAre!.opposite).user : null,
+          opponent: game.youAre != null
+              ? game.playerOf(game.youAre!.opposite).user
+              : null,
         );
 }

@@ -37,7 +37,8 @@ class TournamentController extends AsyncNotifier<TournamentState> {
 
   Timer? _reloadTimer;
 
-  static Uri socketUri(TournamentId id) => Uri(path: '/tournament/$id/socket/v6');
+  static Uri socketUri(TournamentId id) =>
+      Uri(path: '/tournament/$id/socket/v6');
 
   SocketPool get _socketPool => ref.read(socketPoolProvider);
 
@@ -49,9 +50,14 @@ class TournamentController extends AsyncNotifier<TournamentState> {
       _reloadTimer?.cancel();
     });
 
-    final tournament = await ref.read(tournamentRepositoryProvider).getTournament(id);
+    final tournament = await ref
+        .read(tournamentRepositoryProvider)
+        .getTournament(id);
 
-    _socketClient = _socketPool.open(socketUri(id), version: tournament.socketVersion);
+    _socketClient = _socketPool.open(
+      socketUri(id),
+      version: tournament.socketVersion,
+    );
     _socketSubscription?.cancel();
     _socketSubscription = _socketClient!.stream.listen(_handleSocketEvent);
 
@@ -70,7 +76,10 @@ class TournamentController extends AsyncNotifier<TournamentState> {
       });
     }
 
-    _watchFeaturedGameIfChanged(previous: null, current: tournament.featuredGame?.id);
+    _watchFeaturedGameIfChanged(
+      previous: null,
+      current: tournament.featuredGame?.id,
+    );
 
     return TournamentState(tournament: tournament);
   }
@@ -82,7 +91,10 @@ class TournamentController extends AsyncNotifier<TournamentState> {
     }
   }
 
-  void _watchFeaturedGameIfChanged({required GameId? previous, required GameId? current}) {
+  void _watchFeaturedGameIfChanged({
+    required GameId? previous,
+    required GameId? current,
+  }) {
     if (current != null && previous != current) {
       _socketClient?.send('startWatching', current.value);
     }
@@ -127,7 +139,9 @@ class TournamentController extends AsyncNotifier<TournamentState> {
         .read(tournamentRepositoryProvider)
         .loadPage(state.requireValue.tournament, page);
 
-    state = AsyncValue.data(state.requireValue.copyWith(tournament: tournament));
+    state = AsyncValue.data(
+      state.requireValue.copyWith(tournament: tournament),
+    );
   }
 
   Future<void> _reload() async {
@@ -153,7 +167,9 @@ class TournamentController extends AsyncNotifier<TournamentState> {
       current: tournament.featuredGame?.id,
     );
 
-    state = AsyncValue.data(state.requireValue.copyWith(tournament: tournament));
+    state = AsyncValue.data(
+      state.requireValue.copyWith(tournament: tournament),
+    );
   }
 
   void _handleSocketEvent(SocketEvent event) {
@@ -180,7 +196,10 @@ class TournamentController extends AsyncNotifier<TournamentState> {
                 featuredGame: oldState.featuredGame!.copyWith(
                   fen: fenEvent.fen,
                   lastMove: fenEvent.lastMove,
-                  clocks: (white: fenEvent.whiteClock, black: fenEvent.blackClock),
+                  clocks: (
+                    white: fenEvent.whiteClock,
+                    black: fenEvent.blackClock,
+                  ),
                 ),
               ),
             ),
@@ -227,7 +246,8 @@ class TournamentController extends AsyncNotifier<TournamentState> {
 sealed class TournamentState with _$TournamentState {
   const TournamentState._();
 
-  const factory TournamentState({required Tournament tournament}) = _TournamentState;
+  const factory TournamentState({required Tournament tournament}) =
+      _TournamentState;
 
   String get name => tournament.meta.fullName;
   TournamentId get id => tournament.id;
@@ -245,7 +265,8 @@ sealed class TournamentState with _$TournamentState {
 
   int get firstRankOfPage => (standingsPage - 1) * kStandingsPageSize + 1;
   bool get hasPreviousPage => standingsPage > 1;
-  bool get hasNextPage => tournament.nbPlayers > standingsPage * kStandingsPageSize;
+  bool get hasNextPage =>
+      tournament.nbPlayers > standingsPage * kStandingsPageSize;
 
   /// True if the user has joined the tournament.
   bool get hasJoined => tournament.me != null;
@@ -254,9 +275,14 @@ sealed class TournamentState with _$TournamentState {
   bool get joined => tournament.me != null && tournament.me!.withdraw != true;
 
   bool get isSpectator =>
-      tournament.isFinished == true || tournament.me == null || tournament.me!.withdraw == true;
+      tournament.isFinished == true ||
+      tournament.me == null ||
+      tournament.me!.withdraw == true;
 
   ChatOptions? get chatOptions => tournament.chat != null
-      ? TournamentChatOptions(id: tournament.id, writeable: tournament.chat!.writeable)
+      ? TournamentChatOptions(
+          id: tournament.id,
+          writeable: tournament.chat!.writeable,
+        )
       : null;
 }

@@ -40,8 +40,10 @@ sealed class ChatOptions {
 @freezed
 abstract class GameChatOptions extends ChatOptions with _$GameChatOptions {
   const GameChatOptions._();
-  const factory GameChatOptions({required GameFullId id, required LightUser? opponent}) =
-      _GameChatOptions;
+  const factory GameChatOptions({
+    required GameFullId id,
+    required LightUser? opponent,
+  }) = _GameChatOptions;
 
   @override
   bool get isPublic => false;
@@ -51,10 +53,13 @@ abstract class GameChatOptions extends ChatOptions with _$GameChatOptions {
 }
 
 @freezed
-abstract class TournamentChatOptions extends ChatOptions with _$TournamentChatOptions {
+abstract class TournamentChatOptions extends ChatOptions
+    with _$TournamentChatOptions {
   const TournamentChatOptions._();
-  const factory TournamentChatOptions({required TournamentId id, required bool writeable}) =
-      _TournamentChatOptions;
+  const factory TournamentChatOptions({
+    required TournamentId id,
+    required bool writeable,
+  }) = _TournamentChatOptions;
 
   @override
   LightUser? get opponent => null;
@@ -66,8 +71,10 @@ abstract class TournamentChatOptions extends ChatOptions with _$TournamentChatOp
 @freezed
 abstract class StudyChatOptions extends ChatOptions with _$StudyChatOptions {
   const StudyChatOptions._();
-  const factory StudyChatOptions({required StudyOptions options, required bool writeable}) =
-      _StudyChatOptions;
+  const factory StudyChatOptions({
+    required StudyOptions options,
+    required bool writeable,
+  }) = _StudyChatOptions;
 
   @override
   LightUser? get opponent => null;
@@ -84,7 +91,9 @@ final chatUnreadProvider = FutureProvider.autoDispose.family<int, ChatOptions>((
   Ref ref,
   ChatOptions options,
 ) async {
-  return (await ref.watch(chatControllerProvider(options).future)).unreadMessages;
+  return (await ref.watch(
+    chatControllerProvider(options).future,
+  )).unreadMessages;
 }, name: 'ChatUnreadProvider');
 
 const IList<ChatMessage> _kEmptyMessages = IListConst([]);
@@ -132,7 +141,9 @@ class ChatController extends AsyncNotifier<ChatState> {
       )).study.chat?.lines,
     };
 
-    final filteredMessages = _selectMessages(initialMessages ?? _kEmptyMessages);
+    final filteredMessages = _selectMessages(
+      initialMessages ?? _kEmptyMessages,
+    );
     final readMessagesCount = await _getReadMessagesCount();
 
     return ChatState(
@@ -186,7 +197,9 @@ class ChatController extends AsyncNotifier<ChatState> {
     return all
         .where(
           (m) =>
-              !m.deleted && (!m.troll || m.username?.toLowerCase() == _me?.id.value) && !m.isSpam,
+              !m.deleted &&
+              (!m.troll || m.username?.toLowerCase() == _me?.id.value) &&
+              !m.isSpam,
         )
         .toIList();
   }
@@ -224,7 +237,10 @@ class ChatController extends AsyncNotifier<ChatState> {
         if (options.isPublic == false && newUnread > 0) {
           ref.read(soundServiceProvider).play(Sound.confirmation, volume: 0.5);
         }
-        return s.copyWith(messages: newMessages, unreadMessages: s.unreadMessages + newUnread);
+        return s.copyWith(
+          messages: newMessages,
+          unreadMessages: s.unreadMessages + newUnread,
+        );
       });
     }
   }
