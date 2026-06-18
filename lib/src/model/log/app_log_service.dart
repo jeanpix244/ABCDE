@@ -76,8 +76,15 @@ class AppLogService {
         try {
           ref
               .read(appLogStorageProvider.future)
-              .then((storage) => storage.save(AppLogEntry.fromLogRecord(record)), onError: (_) {});
-        } catch (_) {}
+              .then(
+                (storage) => storage.save(AppLogEntry.fromLogRecord(record)),
+                onError: (Object e) {
+                  debugPrint('[AppLogService] Failed to persist log record: $e');
+                },
+              );
+        } catch (e) {
+          debugPrint('[AppLogService] Failed to access log storage: $e');
+        }
       });
     });
   }

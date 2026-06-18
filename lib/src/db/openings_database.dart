@@ -2,11 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 // The dataset is from https://github.com/lichess-org/chess-openings
 // It can be updated by running the script at scripts/update_openings_db.py
+
+final _logger = Logger('OpeningsDatabase');
 
 const _kDatabaseVersion = 5;
 const _kDatabaseName = 'chess_openings$_kDatabaseVersion.db';
@@ -26,7 +29,9 @@ Future<Database> _openDb(String path) async {
     // Make sure the parent directory exists
     try {
       await directory.create(recursive: true);
-    } catch (_) {}
+    } catch (e, st) {
+      _logger.warning('Failed to create openings database directory', e, st);
+    }
 
     // Delete existing previous if any
     directory.list().forEach((file) {

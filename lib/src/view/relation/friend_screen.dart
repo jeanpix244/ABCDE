@@ -211,6 +211,13 @@ class _Following extends ConsumerWidget {
                             setState(() {
                               following = oldState;
                             });
+                            if (context.mounted) {
+                              showSnackBar(
+                                context,
+                                'Could not unfollow user',
+                                type: SnackBarType.error,
+                              );
+                            }
                           }
                         },
                         backgroundColor: context.lichessColors.error,

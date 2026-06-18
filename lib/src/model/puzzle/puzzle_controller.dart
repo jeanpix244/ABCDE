@@ -19,8 +19,11 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_repository.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_service.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:logging/logging.dart';
 
 part 'puzzle_controller.freezed.dart';
+
+final _logger = Logger('PuzzleController');
 
 final puzzleControllerProvider = NotifierProvider.autoDispose
     .family<PuzzleController, PuzzleState, PuzzleContext>(
@@ -70,7 +73,9 @@ class PuzzleController extends Notifier<PuzzleState> {
       if (glicko != null) {
         state = state.copyWith(glicko: glicko);
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _logger.warning('Failed to update user rating', e, st);
+    }
   }
 
   PuzzleState _loadNewContext(PuzzleContext context) {
@@ -222,7 +227,8 @@ class PuzzleController extends Notifier<PuzzleState> {
         userId: initialContext.userId,
         replayRemaining: remaining.removeAt(0),
       );
-    } catch (_) {
+    } catch (e, st) {
+      _logger.warning('Failed to fetch next replay puzzle', e, st);
       return null;
     }
   }

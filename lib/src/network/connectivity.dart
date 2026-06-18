@@ -134,7 +134,8 @@ Future<bool> isOnline(Client client, {Duration timeout = const Duration(seconds:
         }
       });
     }
-  } catch (_) {
+  } catch (e, st) {
+    _logger.warning('Connectivity check failed', e, st);
     completer.complete(false);
   }
   return completer.future;
