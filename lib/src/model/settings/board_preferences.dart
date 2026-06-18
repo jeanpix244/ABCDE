@@ -207,6 +207,13 @@ sealed class BoardPrefs with _$BoardPrefs implements Serializable {
   bool get hasColorAdjustments =>
       brightness != kBoardDefaultBrightnessFilter || hue != kBoardDefaultHueFilter;
 
+  /// The board theme to use for GIF/image exports.
+  ///
+  /// Resolves [BoardTheme.system] to [BoardTheme.brown] since the export API
+  /// does not support a "system" theme.
+  BoardTheme get exportBoardTheme =>
+      boardTheme == BoardTheme.system ? BoardTheme.brown : boardTheme;
+
   ChessboardSettings toBoardSettings(Variant variant) {
     return ChessboardSettings(
       pieceAssets: pieceSet.assets,

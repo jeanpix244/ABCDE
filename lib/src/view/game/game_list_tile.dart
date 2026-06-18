@@ -24,6 +24,7 @@ import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/board_thumbnail.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -255,9 +256,7 @@ class GameContextMenu extends ConsumerWidget {
                     ShareParams(uri: lichessUri('/${game.id}/${orientation.name}')),
                   );
                 },
-                icon: Theme.of(context).platform == TargetPlatform.iOS
-                    ? Icons.ios_share
-                    : Icons.share,
+                icon: shareIconData(context),
                 child: Text(context.l10n.mobileShareGameURL),
               ),
               BottomSheetContextMenuAction(
@@ -273,35 +272,27 @@ class GameContextMenu extends ConsumerWidget {
               BottomSheetContextMenuAction(
                 icon: Icons.text_snippet,
                 child: Text('PGN: ${context.l10n.downloadAnnotated}'),
-                onPressed: () async {
-                  try {
+                onPressed: () => fetchAndShare(
+                  context,
+                  fetch: () async {
                     final pgn = await ref.read(gameShareServiceProvider).annotatedPgn(game.id);
-                    if (context.mounted) {
-                      launchShareDialog(context, ShareParams(text: pgn));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-                    }
-                  }
-                },
+                    return ShareParams(text: pgn);
+                  },
+                  errorMessage: 'Failed to get PGN',
+                ),
               ),
               BottomSheetContextMenuAction(
                 icon: Icons.text_snippet,
                 // TODO improve translation
                 child: Text('PGN: ${context.l10n.downloadRaw}'),
-                onPressed: () async {
-                  try {
+                onPressed: () => fetchAndShare(
+                  context,
+                  fetch: () async {
                     final pgn = await ref.read(gameShareServiceProvider).rawPgn(game.id);
-                    if (context.mounted) {
-                      launchShareDialog(context, ShareParams(text: pgn));
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-                    }
-                  }
-                },
+                    return ShareParams(text: pgn);
+                  },
+                  errorMessage: 'Failed to get PGN',
+                ),
               ),
             ],
           ],

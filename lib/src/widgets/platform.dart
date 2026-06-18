@@ -21,15 +21,24 @@ class PlatformWidget extends StatelessWidget {
   }
 }
 
+/// Returns the platform-appropriate share [IconData].
+///
+/// Use this when you need the raw [IconData] (e.g. for [ContextMenuAction.icon]).
+/// For a ready-made widget, use [PlatformShareIcon] instead.
+IconData shareIconData(BuildContext context, {bool outlined = false}) {
+  final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+  if (outlined) {
+    return isIOS ? Icons.ios_share_outlined : Icons.share_outlined;
+  }
+  return isIOS ? Icons.ios_share : Icons.share;
+}
+
 class PlatformShareIcon extends StatelessWidget {
   const PlatformShareIcon({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return PlatformWidget(
-      androidBuilder: (_) => const Icon(Icons.share),
-      iosBuilder: (_) => const Icon(Icons.ios_share),
-    );
+    return Icon(shareIconData(context));
   }
 }
 

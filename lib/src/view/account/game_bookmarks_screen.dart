@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
+import 'package:lichess_mobile/src/view/game/game_common_widgets.dart';
 import 'package:lichess_mobile/src/view/game/game_list_tile.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
@@ -107,18 +108,13 @@ class _BodyState extends ConsumerState<_Body> {
                   final game = list[index].game;
                   final pov = list[index].pov;
 
-                  Future<void> onRemoveBookmark(BuildContext context) async {
-                    try {
-                      await ref
-                          .read(accountServiceProvider)
-                          .setGameBookmark(game.id, bookmark: false);
-                      ref.read(gameBookmarksPaginatorProvider.notifier).removeBookmark(game.id);
-                    } on Exception catch (_) {
-                      if (context.mounted) {
-                        showSnackBar(context, 'Bookmark action failed', type: SnackBarType.error);
-                      }
-                    }
-                  }
+                  Future<void> onRemoveBookmark(BuildContext context) =>
+                      handleBookmarkAction(context, () async {
+                        await ref
+                            .read(accountServiceProvider)
+                            .setGameBookmark(game.id, bookmark: false);
+                        ref.read(gameBookmarksPaginatorProvider.notifier).removeBookmark(game.id);
+                      });
 
                   final gameTile = GameListTile(
                     item: list[index],

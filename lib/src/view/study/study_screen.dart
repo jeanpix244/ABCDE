@@ -36,8 +36,8 @@ import 'package:lichess_mobile/src/view/study/study_tree_view.dart';
 import 'package:lichess_mobile/src/view/user/user_or_profile_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
-import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
@@ -264,7 +264,7 @@ class _StudyMenu extends ConsumerWidget {
           },
         ),
         ContextMenuAction(
-          icon: Theme.of(context).platform == TargetPlatform.iOS ? Icons.ios_share : Icons.share,
+          icon: shareIconData(context),
           label: context.l10n.studyShareAndExport,
           onPressed: () {
             showAdaptiveActionSheet<void>(
@@ -293,20 +293,16 @@ class _StudyMenu extends ConsumerWidget {
                 if (!state.gamebookActive) ...[
                   BottomSheetAction(
                     makeLabel: (context) => Text(context.l10n.studyStudyPgn),
-                    onPressed: () async {
-                      try {
+                    onPressed: () => fetchAndShare(
+                      context,
+                      fetch: () async {
                         final pgn = await ref
                             .read(studyRepositoryProvider)
                             .getStudyPgn(state.study.id);
-                        if (context.mounted) {
-                          launchShareDialog(context, ShareParams(text: pgn));
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-                        }
-                      }
-                    },
+                        return ShareParams(text: pgn);
+                      },
+                      errorMessage: 'Failed to get PGN',
+                    ),
                   ),
                   BottomSheetAction(
                     makeLabel: (context) => Text(context.l10n.studyChapterPgn),
@@ -317,57 +313,42 @@ class _StudyMenu extends ConsumerWidget {
                   if (state.currentPosition != null)
                     BottomSheetAction(
                       makeLabel: (context) => Text(context.l10n.screenshotCurrentPosition),
-                      onPressed: () async {
-                        try {
-                          final image = await ref
-                              .read(gameShareServiceProvider)
-                              .screenshotPosition(
-                                state.pov,
-                                state.currentPosition!.fen,
-                                state.lastMove,
-                              );
-                          if (context.mounted) {
-                            launchShareDialog(
-                              context,
-                              ShareParams(
-                                files: [image],
-                                subject: context.l10n.puzzleFromGameLink(
-                                  lichessUri('/study/${state.study.id}').toString(),
-                                ),
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            showSnackBar(context, 'Failed to get GIF', type: SnackBarType.error);
-                          }
-                        }
+                      onPressed: () {
+                        final subject = context.l10n.puzzleFromGameLink(
+                          lichessUri('/study/${state.study.id}').toString(),
+                        );
+                        fetchAndShare(
+                          context,
+                          fetch: () async {
+                            final image = await ref
+                                .read(gameShareServiceProvider)
+                                .screenshotPosition(
+                                  state.pov,
+                                  state.currentPosition!.fen,
+                                  state.lastMove,
+                                );
+                            return ShareParams(files: [image], subject: subject);
+                          },
+                          errorMessage: 'Failed to get GIF',
+                        );
                       },
                     ),
                   BottomSheetAction(
                     makeLabel: (context) => const Text('GIF'),
-                    onPressed: () async {
-                      try {
-                        final gif = await ref
-                            .read(gameShareServiceProvider)
-                            .chapterGif(state.study.id, state.study.chapter.id);
-                        if (context.mounted) {
-                          launchShareDialog(
-                            context,
-                            ShareParams(
-                              files: [gif],
-                              subject: context.l10n.studyChapterX(
-                                state.study.currentChapterMeta.name,
-                              ),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        debugPrint(e.toString());
-                        if (context.mounted) {
-                          showSnackBar(context, 'Failed to get GIF', type: SnackBarType.error);
-                        }
-                      }
+                    onPressed: () {
+                      final subject = context.l10n.studyChapterX(
+                        state.study.currentChapterMeta.name,
+                      );
+                      fetchAndShare(
+                        context,
+                        fetch: () async {
+                          final gif = await ref
+                              .read(gameShareServiceProvider)
+                              .chapterGif(state.study.id, state.study.chapter.id);
+                          return ShareParams(files: [gif], subject: subject);
+                        },
+                        errorMessage: 'Failed to get GIF',
+                      );
                     },
                   ),
                 ],

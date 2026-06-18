@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/view/game/game_screen.dart';
 import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/game/gif_export_dialog.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -52,6 +53,17 @@ void openGameScreen(
     );
   } else {
     showSnackBar(context, 'This variant is not supported yet.', type: SnackBarType.info);
+  }
+}
+
+/// Wraps a bookmark action with error handling, showing a snackbar on failure.
+Future<void> handleBookmarkAction(BuildContext context, Future<void> Function() action) async {
+  try {
+    await action();
+  } on Exception catch (_) {
+    if (context.mounted) {
+      showSnackBar(context, 'Bookmark action failed', type: SnackBarType.error);
+    }
   }
 }
 
@@ -124,9 +136,7 @@ List<Widget> makeFinishedGameShareContextMenuActions(
 }) {
   return [
     ContextMenuAction(
-      icon: Theme.of(context).platform == TargetPlatform.iOS
-          ? Icons.ios_share_outlined
-          : Icons.share_outlined,
+      icon: shareIconData(context, outlined: true),
       label: context.l10n.mobileShareGameURL,
       onPressed: () {
         launchShareDialog(context, ShareParams(uri: lichessUri('/$gameId/${orientation.name}')));
@@ -143,34 +153,26 @@ List<Widget> makeFinishedGameShareContextMenuActions(
     ContextMenuAction(
       icon: Icons.text_snippet_outlined,
       label: context.l10n.downloadAnnotated,
-      onPressed: () async {
-        try {
+      onPressed: () => fetchAndShare(
+        context,
+        fetch: () async {
           final pgn = await ref.read(gameShareServiceProvider).annotatedPgn(gameId);
-          if (context.mounted) {
-            launchShareDialog(context, ShareParams(text: pgn));
-          }
-        } catch (e) {
-          if (context.mounted) {
-            showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-          }
-        }
-      },
+          return ShareParams(text: pgn);
+        },
+        errorMessage: 'Failed to get PGN',
+      ),
     ),
     ContextMenuAction(
       icon: Icons.description_outlined,
       label: context.l10n.downloadRaw,
-      onPressed: () async {
-        try {
+      onPressed: () => fetchAndShare(
+        context,
+        fetch: () async {
           final pgn = await ref.read(gameShareServiceProvider).rawPgn(gameId);
-          if (context.mounted) {
-            launchShareDialog(context, ShareParams(text: pgn));
-          }
-        } catch (e) {
-          if (context.mounted) {
-            showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-          }
-        }
-      },
+          return ShareParams(text: pgn);
+        },
+        errorMessage: 'Failed to get PGN',
+      ),
     ),
   ];
 }

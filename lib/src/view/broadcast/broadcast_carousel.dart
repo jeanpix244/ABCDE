@@ -22,6 +22,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_round_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_share_menu.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart';
 import 'package:lichess_mobile/src/widgets/text_badge.dart';
 
@@ -458,9 +459,7 @@ class _BroadcastCardContent extends StatelessWidget {
                     },
                   ),
                   ContextMenuAction(
-                    icon: Theme.of(context).platform == TargetPlatform.iOS
-                        ? Icons.ios_share_outlined
-                        : Icons.share_outlined,
+                    icon: shareIconData(context, outlined: true),
                     label: context.l10n.studyShareAndExport,
                     onPressed: () {
                       showBroadcastShareMenu(context, broadcast.tour, broadcast.round);

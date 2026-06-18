@@ -35,9 +35,9 @@ import 'package:lichess_mobile/src/view/settings/toggle_sound_button.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/clock.dart';
-import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/misc.dart';
 import 'package:lichess_mobile/src/widgets/pgn.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart';
 import 'package:lichess_mobile/src/widgets/variations_bar.dart';
 import 'package:share_plus/share_plus.dart';
@@ -185,9 +185,7 @@ class _BroadcastGameMenu extends ConsumerWidget {
           },
         ),
         ContextMenuAction(
-          icon: Theme.of(context).platform == TargetPlatform.iOS
-              ? Icons.ios_share_outlined
-              : Icons.share_outlined,
+          icon: shareIconData(context, outlined: true),
           label: context.l10n.mobileShareGameURL,
           onPressed: () {
             launchShareDialog(
@@ -203,40 +201,28 @@ class _BroadcastGameMenu extends ConsumerWidget {
         ContextMenuAction(
           icon: Icons.description_outlined,
           label: context.l10n.mobileShareGamePGN,
-          onPressed: () async {
-            try {
+          onPressed: () => fetchAndShare(
+            context,
+            fetch: () async {
               final pgnOnly = await ref
                   .read(broadcastRepositoryProvider)
                   .getGamePgn(roundId, gameId, withAnalysisSummary: false);
-              if (context.mounted) {
-                launchShareDialog(context, ShareParams(text: pgnOnly.pgn));
-              }
-            } catch (e) {
-              if (context.mounted) {
-                showSnackBar(context, 'Failed to get PGN', type: SnackBarType.error);
-              }
-            }
-          },
+              return ShareParams(text: pgnOnly.pgn);
+            },
+            errorMessage: 'Failed to get PGN',
+          ),
         ),
         ContextMenuAction(
           icon: Icons.gif_outlined,
           label: context.l10n.gameAsGIF,
-          onPressed: () async {
-            try {
+          onPressed: () => fetchAndShare(
+            context,
+            fetch: () async {
               final gif = await ref.read(gameShareServiceProvider).chapterGif(roundId, gameId);
-              if (context.mounted) {
-                launchShareDialog(
-                  context,
-                  ShareParams(fileNameOverrides: ['$gameId.gif'], files: [gif]),
-                );
-              }
-            } catch (e) {
-              debugPrint(e.toString());
-              if (context.mounted) {
-                showSnackBar(context, 'Failed to get GIF', type: SnackBarType.error);
-              }
-            }
-          },
+              return ShareParams(fileNameOverrides: ['$gameId.gif'], files: [gif]);
+            },
+            errorMessage: 'Failed to get GIF',
+          ),
         ),
       ],
     );
