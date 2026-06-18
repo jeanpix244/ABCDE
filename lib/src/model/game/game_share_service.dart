@@ -49,8 +49,9 @@ class GameShareService {
 
   /// Fetches the GIF screenshot of a position and launches the share dialog.
   Future<XFile> screenshotPosition(Side orientation, String fen, Move? lastMove) async {
-    final boardTheme = _ref.read(boardPreferencesProvider).boardTheme;
-    final pieceTheme = _ref.read(boardPreferencesProvider).pieceSet;
+    final prefs = _ref.read(boardPreferencesProvider);
+    final boardTheme = prefs.exportBoardTheme;
+    final pieceTheme = prefs.pieceSet;
     final resp = await _ref
         .read(defaultClientProvider)
         .get(
@@ -74,11 +75,9 @@ class GameShareService {
     bool moveAnnotations = false,
     bool chessClock = false,
   }) async {
-    final boardPreferences = _ref.read(boardPreferencesProvider);
-    final boardTheme = boardPreferences.boardTheme == BoardTheme.system
-        ? BoardTheme.brown
-        : boardPreferences.boardTheme;
-    final pieceTheme = boardPreferences.pieceSet;
+    final prefs = _ref.read(boardPreferencesProvider);
+    final boardTheme = prefs.exportBoardTheme;
+    final pieceTheme = prefs.pieceSet;
     final resp = await Future.wait([
       _ref
           .read(defaultClientProvider)
@@ -101,11 +100,9 @@ class GameShareService {
 
   /// Fetches the GIF animation of a study chapter.
   Future<XFile> chapterGif(StringId id, StringId chapterId) async {
-    final boardPreferences = _ref.read(boardPreferencesProvider);
-    final boardTheme = boardPreferences.boardTheme == BoardTheme.system
-        ? BoardTheme.brown
-        : boardPreferences.boardTheme;
-    final pieceTheme = boardPreferences.pieceSet;
+    final prefs = _ref.read(boardPreferencesProvider);
+    final boardTheme = prefs.exportBoardTheme;
+    final pieceTheme = prefs.pieceSet;
 
     final resp = await _ref
         .read(lichessClientProvider)
