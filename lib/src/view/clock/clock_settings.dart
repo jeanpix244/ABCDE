@@ -62,6 +62,7 @@ class ClockSettings extends ConsumerWidget {
                       showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
+                        clipBehavior: Clip.antiAlias,
                         constraints: BoxConstraints(maxHeight: screenHeight - (screenHeight / 10)),
                         builder: (BuildContext context) {
                           final options = ref.watch(
@@ -69,9 +70,11 @@ class ClockSettings extends ConsumerWidget {
                           );
                           return TimeControlModal(
                             excludeUltraBullet: true,
+                            showDelay: true,
                             timeIncrement: TimeIncrement(
                               options.bottomTime.inSeconds,
                               options.bottomIncrement.inSeconds,
+                              delay: options.bottomDelay.inSeconds,
                             ),
                             onSelected: (choice) {
                               ref.read(clockToolControllerProvider.notifier).updateOptions(choice);

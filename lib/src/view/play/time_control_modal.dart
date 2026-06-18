@@ -14,6 +14,7 @@ class TimeControlModal extends StatelessWidget {
     required this.timeIncrement,
     required this.onSelected,
     this.excludeUltraBullet = false,
+    this.showDelay = false,
     super.key,
   });
 
@@ -21,6 +22,12 @@ class TimeControlModal extends StatelessWidget {
   final ValueSetter<TimeIncrement> onSelected;
 
   final bool excludeUltraBullet;
+
+  /// Whether to show a clock delay slider in the custom section.
+  ///
+  /// Only enabled for the local clock tool: lichess online play does not
+  /// support clock delay.
+  final bool showDelay;
 
   static const _horizontalPadding = EdgeInsets.symmetric(horizontal: 16.0);
   static const _sectionSpacing = SizedBox(height: 16.0);
@@ -145,69 +152,58 @@ class TimeControlModal extends StatelessWidget {
                         builder: (context, setState) {
                           return Column(
                             children: [
-                              ListTile(
+                              NonLinearSliderTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text.rich(
-                                  TextSpan(
-                                    text: '${context.l10n.minutesPerSide}: ',
-                                    children: [
-                                      TextSpan(
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
-                                        ),
-                                        text: clockLabelInMinutes(custom.time),
-                                      ),
-                                    ],
-                                  ),
+                                title: _SliderValueTitle(
+                                  '${context.l10n.minutesPerSide}: ',
+                                  clockLabelInMinutes(custom.time),
                                 ),
-                                subtitle: NonLinearSlider(
-                                  value: custom.time,
-                                  values: kAvailableTimesInSeconds,
-                                  labelBuilder: clockLabelInMinutes,
-                                  onChange: (num value) {
-                                    setState(() {
-                                      custom = TimeIncrement(value.toInt(), custom.increment);
-                                    });
-                                  },
-                                  onChangeEnd: (num value) {
-                                    setState(() {
-                                      custom = TimeIncrement(value.toInt(), custom.increment);
-                                    });
-                                  },
-                                ),
+                                value: custom.time,
+                                values: kAvailableTimesInSeconds,
+                                labelBuilder: clockLabelInMinutes,
+                                onChanged: (value) {
+                                  setState(() {
+                                    custom = TimeIncrement(
+                                      value,
+                                      custom.increment,
+                                      delay: custom.delay,
+                                    );
+                                  });
+                                },
                               ),
-                              ListTile(
+                              NonLinearSliderTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text.rich(
-                                  TextSpan(
-                                    text: '${context.l10n.incrementInSeconds}: ',
-                                    children: [
-                                      TextSpan(
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
-                                        ),
-                                        text: custom.increment.toString(),
-                                      ),
-                                    ],
-                                  ),
+                                title: _SliderValueTitle(
+                                  '${context.l10n.incrementInSeconds}: ',
+                                  custom.increment.toString(),
                                 ),
-                                subtitle: NonLinearSlider(
-                                  value: custom.increment,
+                                value: custom.increment,
+                                values: kAvailableIncrementsInSeconds,
+                                onChanged: (value) {
+                                  setState(() {
+                                    custom = TimeIncrement(custom.time, value, delay: custom.delay);
+                                  });
+                                },
+                              ),
+                              if (showDelay)
+                                NonLinearSliderTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: _SliderValueTitle(
+                                    'Delay in seconds: ',
+                                    custom.delay.toString(),
+                                  ),
+                                  value: custom.delay,
                                   values: kAvailableIncrementsInSeconds,
-                                  onChange: (num value) {
+                                  onChanged: (value) {
                                     setState(() {
-                                      custom = TimeIncrement(custom.time, value.toInt());
-                                    });
-                                  },
-                                  onChangeEnd: (num value) {
-                                    setState(() {
-                                      custom = TimeIncrement(custom.time, value.toInt());
+                                      custom = TimeIncrement(
+                                        custom.time,
+                                        custom.increment,
+                                        delay: value,
+                                      );
                                     });
                                   },
                                 ),
-                              ),
                               FilledButton(
                                 onPressed: custom.isInfinite ? null : () => onSelected(custom),
                                 child: Text(context.l10n.mobileOkButton, style: Styles.bold),
@@ -329,6 +325,29 @@ class _ChoiceChip extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A slider label of the form "`label`**`value`**" (bold value).
+class _SliderValueTitle extends StatelessWidget {
+  const _SliderValueTitle(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        text: label,
+        children: [
+          TextSpan(
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            text: value,
+          ),
+        ],
       ),
     );
   }
