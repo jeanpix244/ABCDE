@@ -24,7 +24,8 @@ class OverTheBoardPreferencesNotifier extends Notifier<OverTheBoardPrefs>
   OverTheBoardPrefs get defaults => OverTheBoardPrefs.defaults;
 
   @override
-  OverTheBoardPrefs fromJson(Map<String, dynamic> json) => OverTheBoardPrefs.fromJson(json);
+  OverTheBoardPrefs fromJson(Map<String, dynamic> json) =>
+      OverTheBoardPrefs.fromJson(json);
 
   @override
   OverTheBoardPrefs build() {
@@ -32,7 +33,9 @@ class OverTheBoardPreferencesNotifier extends Notifier<OverTheBoardPrefs>
   }
 
   Future<void> toggleFlipPiecesAfterMove() {
-    return save(state.copyWith(flipPiecesAfterMove: !state.flipPiecesAfterMove));
+    return save(
+      state.copyWith(flipPiecesAfterMove: !state.flipPiecesAfterMove),
+    );
   }
 
   Future<void> toggleSymmetricPieces() {
@@ -63,7 +66,9 @@ enum TimeControlType {
 }
 
 @Freezed(fromJson: true, toJson: true)
-sealed class OverTheBoardPrefs with _$OverTheBoardPrefs implements Serializable {
+sealed class OverTheBoardPrefs
+    with _$OverTheBoardPrefs
+    implements Serializable {
   const OverTheBoardPrefs._();
 
   static const _defaultTimeIncrement = TimeIncrement(300, 3);
@@ -72,7 +77,8 @@ sealed class OverTheBoardPrefs with _$OverTheBoardPrefs implements Serializable 
     required bool flipPiecesAfterMove,
     required bool symmetricPieces,
     @Default(TimeControlType.realTime) TimeControlType timeControlType,
-    @Default(OverTheBoardPrefs._defaultTimeIncrement) TimeIncrement timeIncrement,
+    @Default(OverTheBoardPrefs._defaultTimeIncrement)
+    TimeIncrement timeIncrement,
   }) = _OverTheBoardPrefs;
 
   static const defaults = OverTheBoardPrefs(

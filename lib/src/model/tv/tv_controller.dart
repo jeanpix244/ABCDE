@@ -85,7 +85,9 @@ class TvController extends AsyncNotifier<TvState> {
       id = channelGame.id;
       orientation = channelGame.side ?? Side.white;
     } else if (params.userId != null) {
-      final game = await ref.read(userRepositoryProvider).getCurrentGame(params.userId!);
+      final game = await ref
+          .read(userRepositoryProvider)
+          .getCurrentGame(params.userId!);
       id = game.id;
       orientation = game.playerSideOf(params.userId!) ?? Side.white;
     } else {
@@ -98,7 +100,9 @@ class TvController extends AsyncNotifier<TvState> {
         .open(
           Uri(
             path: '/watch/$id/${orientation.name}/v6',
-            queryParameters: params.userId != null ? {'userTv': params.userId.toString()} : null,
+            queryParameters: params.userId != null
+                ? {'userTv': params.userId.toString()}
+                : null,
           ),
           forceReconnect: true,
           onEventGapFailure: () {
@@ -109,8 +113,12 @@ class TvController extends AsyncNotifier<TvState> {
     _socketSubscription?.cancel();
     _socketSubscription = socketClient.stream.listen(_handleSocketEvent);
 
-    return socketClient.stream.firstWhere((e) => e.topic == 'full').then((event) {
-      final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
+    return socketClient.stream.firstWhere((e) => e.topic == 'full').then((
+      event,
+    ) {
+      final fullEvent = GameFullEvent.fromJson(
+        event.data as Map<String, dynamic>,
+      );
       socketClient.version = fullEvent.socketEventVersion;
 
       return TvState(
@@ -126,15 +134,21 @@ class TvController extends AsyncNotifier<TvState> {
     state = AsyncValue.data(newState);
   }
 
-  bool canGoBack() => state.mapOrNull(data: (d) => d.value.stepCursor > 0) ?? false;
+  bool canGoBack() =>
+      state.mapOrNull(data: (d) => d.value.stepCursor > 0) ?? false;
 
   bool canGoForward() =>
-      state.mapOrNull(data: (d) => d.value.stepCursor < d.value.game.steps.length - 1) ?? false;
+      state.mapOrNull(
+        data: (d) => d.value.stepCursor < d.value.game.steps.length - 1,
+      ) ??
+      false;
 
   void toggleBoard() {
     if (state.hasValue) {
       final curState = state.requireValue;
-      state = AsyncValue.data(curState.copyWith(orientation: curState.orientation.opposite));
+      state = AsyncValue.data(
+        curState.copyWith(orientation: curState.orientation.opposite),
+      );
     }
   }
 
@@ -142,7 +156,9 @@ class TvController extends AsyncNotifier<TvState> {
     if (state.hasValue) {
       final curState = state.requireValue;
       if (curState.stepCursor < curState.game.steps.length - 1) {
-        state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor + 1));
+        state = AsyncValue.data(
+          curState.copyWith(stepCursor: curState.stepCursor + 1),
+        );
         final san = curState.game.stepAt(curState.stepCursor + 1).sanMove?.san;
         if (san != null) {
           _playReplayMoveSound(san);
@@ -155,7 +171,9 @@ class TvController extends AsyncNotifier<TvState> {
     if (state.hasValue) {
       final curState = state.requireValue;
       if (curState.stepCursor > 0) {
-        state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor - 1));
+        state = AsyncValue.data(
+          curState.copyWith(stepCursor: curState.stepCursor - 1),
+        );
         final san = curState.game.stepAt(curState.stepCursor - 1).sanMove?.san;
         if (san != null) {
           _playReplayMoveSound(san);
@@ -197,7 +215,10 @@ class TvController extends AsyncNotifier<TvState> {
             _onReload?.call();
             return;
           }
-          final reloadEvent = SocketEvent(topic: data['t'] as String, data: data['d']);
+          final reloadEvent = SocketEvent(
+            topic: data['t'] as String,
+            data: data['d'],
+          );
           _handleSocketEvent(reloadEvent);
         } else {
           _onReload?.call();
@@ -208,9 +229,13 @@ class TvController extends AsyncNotifier<TvState> {
         if (watcherData != null && watcherData is Map<String, dynamic>) {
           final nb = watcherData['nb'] as int? ?? 0;
           final users =
-              (watcherData['users'] as List<dynamic>?)?.map((e) => e.toString()).toIList() ??
+              (watcherData['users'] as List<dynamic>?)
+                  ?.map((e) => e.toString())
+                  .toIList() ??
               const IList.empty();
-          state = AsyncData(state.requireValue.copyWith(nbWatchers: nb, watcherNames: users));
+          state = AsyncData(
+            state.requireValue.copyWith(nbWatchers: nb, watcherNames: users),
+          );
         }
       case 'rematchTaken':
         _onReload?.call();
@@ -252,9 +277,14 @@ class TvController extends AsyncNotifier<TvState> {
         state = AsyncData(newState);
 
       case 'endData':
-        final endData = GameEndEvent.fromJson(event.data as Map<String, dynamic>);
+        final endData = GameEndEvent.fromJson(
+          event.data as Map<String, dynamic>,
+        );
         TvState newState = state.requireValue.copyWith(
-          game: state.requireValue.game.copyWith(status: endData.status, winner: endData.winner),
+          game: state.requireValue.game.copyWith(
+            status: endData.status,
+            winner: endData.winner,
+          ),
         );
         if (endData.clock != null) {
           newState = newState.copyWith.game.clock!(

@@ -173,7 +173,10 @@ class UserFullNameWidget extends ConsumerWidget {
         if (showPatron && user?.isPatron == true)
           Padding(
             padding: const EdgeInsets.only(right: 5),
-            child: PatronIcon(size: contextTextStyle.fontSize, color: user?.patronColor),
+            child: PatronIcon(
+              size: contextTextStyle.fontSize,
+              color: user?.patronColor,
+            ),
           ),
         if (user?.title != null) ...[
           Text(
@@ -188,7 +191,12 @@ class UserFullNameWidget extends ConsumerWidget {
           const SizedBox(width: 5),
         ],
         Flexible(
-          child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          child: Text(
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
         ),
         if (showFlair && user?.flair != null) ...[
           const SizedBox(width: 5),
@@ -205,7 +213,9 @@ class UserFullNameWidget extends ConsumerWidget {
             ratingStr,
             style: contextTextStyle.copyWith(
               fontWeight: FontWeight.w400,
-              fontSize: contextTextStyle.fontSize != null ? contextTextStyle.fontSize! - 3 : 13,
+              fontSize: contextTextStyle.fontSize != null
+                  ? contextTextStyle.fontSize! - 3
+                  : 13,
               color: textShade(context, 0.8),
             ),
           ),
@@ -245,14 +255,18 @@ class _UserAvatarState extends ConsumerState<UserAvatar> {
 
     return CircleAvatar(
       radius: widget.radius,
-      foregroundImage: showFlair ? HttpNetworkImage(lichessFlairSrc(user.flair!), client) : null,
+      foregroundImage: showFlair
+          ? HttpNetworkImage(lichessFlairSrc(user.flair!), client)
+          : null,
       onForegroundImageError: user.flair != null
           ? (_, _) => setState(() => _errorLoadingFlair = true)
           : null,
       backgroundColor: showFlair
           ? ColorScheme.of(context).surfaceContainer
           : _colorForInitial(initial, Theme.of(context).brightness),
-      child: showFlair ? null : Text(initial, style: const TextStyle(color: Colors.white)),
+      child: showFlair
+          ? null
+          : Text(initial, style: const TextStyle(color: Colors.white)),
     );
   }
 }
